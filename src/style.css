@@ -61,7 +61,8 @@ main{height:100vh;height:100dvh}
 .note summary:after{content:"›";display:inline-block;margin-left:.3em;transition:transform .2s}
 .note[open] summary:after{transform:rotate(90deg)}
 .note p{margin-top:6px;color:var(--muted)}
-.first{justify-content:center}
+/* По центру, а если экран низкий – с самого верха: иначе витрину не достать прокруткой. */
+.first>.hello{margin-block:auto}
 .hello{padding-top:0;overflow:hidden}
 .front{display:block;width:calc(100% + 30px);margin:0 -15px 15px;padding:12px 0 0;background:linear-gradient(#dfe9fb,#f3f7fe)}
 .hello h1{font-size:27px;margin-bottom:9px}
@@ -190,6 +191,16 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bor
 .links>*{display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 12px;border-radius:13px;font-weight:650;line-height:1.2;text-align:center;text-decoration:none;background:var(--tint);color:var(--blue)}
 .links>:first-child{background:var(--blue);color:#fff}
 .end .note{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+
+/* ── низкий экран: маленький телефон, страница внутри мессенджера, телефон на боку ── */
+@media (max-height:640px){
+  .front{height:clamp(92px,24vh,150px);margin-bottom:11px;padding-top:8px}
+  .hello h1{font-size:24px;margin-bottom:6px}
+  .first{padding-top:10px;padding-bottom:10px}
+}
+@media (max-width:359px){.tiles{gap:5px}.tiles div{padding:8px 7px}.tiles dt{font-size:11.5px}.tiles dd,.result .tiles dd{font-size:14.5px}}
+/* ── шире телефона, но ещё не планшет с двумя колонками ── */
+@media (min-width:600px){.phone{max-width:560px;margin:0 auto;border-inline:1px solid var(--line)}}
 
 /* ── планшет и компьютер ── */
 @media (min-width:820px) and (min-height:560px){
