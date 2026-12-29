@@ -189,3 +189,52 @@ test('фактический остаток после правки не тер�
   assert.equal(days[2].book[0], days[2].morning[0]);
   assert.match(analysis(ask(q, { ...f, c }))!.text, new RegExp('по факту ' + left));
 });
+
+import { orderQuestion, present } from '../src/ray/presentation.ts';
+test('оставшееся к поставке не называется нехваткой, в таблице показаны правки', () => {
+  const a = ask('Почему столько курицы?', { buyer: false, draft: true });
+  const t = orderQuestion(a)!;
+  assert.match(t.text, /останется около 2,17 кг/);
+  assert.match(t.text, /17 кг/);
+  assert.doesNotMatch(t.text, /не хватает|нехватка/);
+  assert.equal(t.detail?.rows.at(-1)?.[1], '3\u00a0383 ₽');
+  const r = present(a, { ...t, text: 'Не хватает 2,17 кг.' });
+  assert.equal(r.text, t.text);
+  a.frame.c = { ...ALL_NO, edits: { 0: { 19: 14 } } };
+  assert.match(orderQuestion(a)!.text, /правки.*14 кг/);
+  assert.equal(orderQuestion(ask('Почему столько курицы?')), null);
+});
+test('выбор на вес, исключение и остаток бюджета учитывают всю корзину', () => {
+  const a = ask('Подберите фрукты до 200 рублей');
+  const products = local(a);
+  assert.match(present(a, products).text, /полкило.*56/);
+  a.turns = [{ me: true, text: a.question }];
+  a.question = 'А без бананов?';
+  const replacement = present(a, local(a));
+  assert.match(replacement.text, /яблоки/);
+  assert.match(replacement.text, /130,50/);
+  assert.doesNotMatch(replacement.text, /банан/);
+});
+
+test('сравнение с другим количеством помнит товар, учитывает правку и сохраняет черновик', () => {
+  const f = { buyer: false, draft: true };
+  const a = ask('А если взять 10 кг?', f);
+  assert.equal(analysis(a), null);
+  a.turns = [{ me: true, text: 'Почему столько курицы?' }];
+  const alt = analysis(a)!;
+  assert.equal(alt.product, 19);
+  assert.equal(alt.detail?.rows[1][1], '10 кг');
+  assert.equal(alt.detail?.rows[2][1], '−1\u00a0393 ₽');
+  const empty = analysis(ask('А если убрать курицу?', f))!;
+  assert.deepEqual(empty.detail, analysis(ask('Убери курицу', f))!.detail);
+  assert.equal(empty.detail?.rows[1][1], '0 кг');
+  assert.equal(analysis(ask('А если убрать 2 кг курицы?', f)), null);
+  assert.equal(analysis(ask('А если взять 10 кг курицы и 5 кг яблок?', f)), null);
+  assert.equal(week(a.frame.c).days[0].lines[19].q, 17);
+  assert.equal(analysis(ask('Если взять 2 коробки молока?', f))?.detail?.rows[1][1], '24 шт.');
+});
+test('после предупреждения об аллергии уточнение не превращается в продажу', () => {
+  const a = ask('А тогда что подойдёт?');
+  a.turns = [{ me: true, text: 'У меня аллергия на орехи' }];
+  assert.match(boundary(a)!.text, /этикетка/);
+});

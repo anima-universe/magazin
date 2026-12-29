@@ -1,3 +1,4 @@
+import { orderQuestion, present } from './presentation.ts';
 import { GOODS } from '../engine/index.ts';
 import { signal } from '@preact/signals';
 import { choice, draft, focus, messages, moment, stage } from '../store.ts';
@@ -142,7 +143,7 @@ export async function send(text = message.value) {
   push({ me: true, text: sensitive ? 'Личные данные скрыты' : question, quote: quote.value, private: sensitive });
   message.value = '';
   quote.value = '';
-  const safe = boundary(a) ?? analysis(a);
+  const safe = boundary(a) ?? analysis(a) ?? orderQuestion(a);
   if (safe) {
     push({ ...safe, me: false, private: sensitive });
     return;
@@ -153,9 +154,9 @@ export async function send(text = message.value) {
   const deadline = setTimeout(() => ac.abort(), 14500);
   try {
     const reply = await request(a, ac);
-    if (pending === ac) push({ ...reply, me: false });
+    if (pending === ac) push({ ...present(a, reply), me: false });
   } catch {
-    if (pending === ac) push({ ...local(a), me: false, source: 'offline' });
+    if (pending === ac) push({ ...present(a, local(a)), me: false, source: 'offline' });
   } finally {
     clearTimeout(deadline);
     if (pending === ac) {

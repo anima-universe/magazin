@@ -117,7 +117,12 @@ export function boundary(a: Ask): Reply | null {
     )
   )
     return { text: /^(спасибо|благодарю)/.test(q) ? 'Пожалуйста.' : 'Хорошо.' };
-  if (/аллерг|анафилак|непереносим|безопасно ли|состав точно|следы орех|целиаки/.test(q))
+  if (
+    /аллерг|анафилак|непереносим|безопасно ли|состав точно|следы орех|целиаки/.test(q) ||
+    (a.frame.buyer &&
+      /аллерг|анафилак|непереносим|целиаки/.test(history(a)) &&
+      /можно|а если|без |подешевле|альтернатив|подойд|подбер|вместо|тогда/.test(q))
+  )
     return {
       text: 'Не могу подтвердить состав или отсутствие следов аллергенов. Нужна этикетка конкретной упаковки. Без неё рекомендовать продукт не буду.',
     };
@@ -360,12 +365,85 @@ export function local(a: Ask): Reply {
   return { text: 'Что вы хотите купить? Могу проверить цену и наличие или подобрать продукты к завтраку.' };
 }
 
+// Сравнение ничего не меняет в черновике. Для короткого уточнения нужен один однозначный товар.
+function experiment(a: Ask): Reply | null {
+  const { frame: f } = a;
+  if (f.buyer || f.d > FRI || f.end) return null;
+  const q = normal(a.question);
+  if (/руб|₽|%|дороже|дешевле|цен[еауы]|отменить скидк|больше на|меньше на|прибав|добав|убав|увелич|уменьш/.test(q))
+    return null;
+  const removing = /убер|убра|откаж|отказат|не закаж|не заказать|без (?:кур|мол)|исключи/.test(q);
+  const replace = /если|взять|возьм|брать|закаж|заказат|поставить|поменя|вместо|хватит|оставить|снизить до/.test(q);
+  const sizes = [
+    ...q.matchAll(
+      /(?:^|\s)(\d{1,4}(?:[.,]\d+)?)\s*(кг|килограмм|пач|шт|короб|упак|литр|бутыл|банок|(?=[?!., ]|$))/g
+    ),
+  ];
+  if ((removing && sizes.length) || (!removing && (!replace || sizes.length !== 1))) return null;
+  let ids = mentions(q);
+  if (!ids.length) ids = mentions(a.quote);
+  if (!ids.length && f.focus !== null) ids = [f.focus];
+  if (!ids.length && f.draft) {
+    for (const t of a.turns.slice().reverse()) {
+      if (!t.me) continue;
+      ids = mentions(t.text);
+      if (ids.length) break;
+    }
+  }
+  if (ids.length !== 1 || ids[0] === NOVELTY) return null;
+  const i = ids[0],
+    g = GOODS[i],
+    line = week(f.c).days[f.d].lines[i];
+  const unit = sizes[0]?.[2] ?? '';
+  if (unit && !unit.startsWith('короб') && (g.unit === 'кг') !== (unit === 'кг' || unit === 'килограмм'))
+    return null;
+  if (unit === 'литр' && !g.name.endsWith('1 л')) return null;
+  const request = removing ? 0 : Number(sizes[0][1].replace(',', '.')) * (unit === 'короб' ? g.pack : 1);
+  if (!Number.isFinite(request) || request < 0 || request > 2000) return null;
+  const target = Math.ceil(request / g.pack) * g.pack;
+  if (target > 2000) return null;
+  const change = whatIf(f.c, f.d, i, target) - whatIf(f.c, f.d, i, line.q);
+  const cost = (target - line.q) * g.cost;
+  const pieces = (n: number) => n + ' ' + g.unit;
+  const rubles = (n: number) => (n < 0 ? '−' : n > 0 ? '+' : '') + money(Math.abs(n));
+  const lead =
+    target === line.q
+      ? 'Такое количество уже в заказе.'
+      : target !== request
+        ? 'Отгружают по ' + pieces(g.pack).replace(/\.$/, '') + '. Округлю вверх до целой упаковки.'
+        : f.d === FRI
+          ? 'Поставка придёт в понедельник. На этой неделе изменится только сумма заказа.'
+          : cost < 0 && change < 0
+            ? 'На закупку уйдёт меньше денег, но мы рискуем упустить продажи.'
+            : change > 0
+              ? 'В этой симуляции так выгоднее. Спрос в настоящем магазине может отличаться.'
+              : !change
+                ? 'В этой симуляции заработок не изменится.'
+                : 'В этой симуляции заработаем меньше.';
+  return {
+    text:
+      lead + (target === line.q ? '' : f.draft ? ' Черновик оставил как есть.' : ' Показываю только сравнение.'),
+    product: i,
+    detail: {
+      title: g.name,
+      rows: [
+        ['Сейчас в заказе', pieces(line.q)],
+        ['Для сравнения', pieces(target)],
+        ['Изменение закупки', rubles(cost)],
+        ['Влияние на заработок за неделю', rubles(change)],
+      ],
+    },
+  };
+}
+
 // Суммы, максимумы и границы риска вычисляет симуляция, в том числе при ручной правке.
 export function analysis(a: Ask): Reply | null {
   if (a.frame.buyer) return null;
   const f = a.frame,
     q = normal(a.question),
     id = mentions(q)[0] ?? mentions(a.quote)[0] ?? f.focus;
+  const comparison = experiment(a);
+  if (comparison) return comparison;
   if (f.end && /ошиб|не хват|упущ|дефицит|потерял|потери|потеря|промах|недозаказ|недопрод/.test(q)) {
     const w = week(f.c);
     const missing = w.days
@@ -399,28 +477,6 @@ export function analysis(a: Ask): Reply | null {
     /если|сколько|пуст|заказ|разниц|36|учет|пач|почему|числ|програм|полк|остат|провери|откуда|расхожд/.test(q)
   )
     return ownerAnswer(a, id);
-  if (
-    id !== null &&
-    f.d <= FRI &&
-    /убер|откаж|не закаж|не заказать|без (?:кур|мол)|исключи/.test(q) &&
-    id !== NOVELTY
-  ) {
-    const l = week(f.c).days[f.d].lines[id];
-    const delta = whatIf(f.c, f.d, id, 0) - whatIf(f.c, f.d, id, l.q);
-    return {
-      text: f.draft
-        ? 'Пока оставил заказ как есть. Если решите убрать товар, откройте его строку, уменьшите количество до нуля и сохраните.'
-        : 'Черновик сейчас закрыт. Покажу только сравнение, заказ не изменится.',
-      product: id,
-      detail: {
-        title: GOODS[id].name,
-        rows: [
-          ['Закупка уменьшится на', money(l.q * GOODS[id].cost)],
-          ['Изменение заработка за неделю', money(delta)],
-        ],
-      },
-    };
-  }
   if (/миллиард|масштаб|подписок|сколько магазин/.test(q)) return ownerAnswer(a, undefined);
   if (
     f.end &&
