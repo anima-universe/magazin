@@ -19,7 +19,7 @@ import { product } from '../store.ts';
 import { Avatar, Mark, Portrait } from './Welcome.tsx';
 import { Selection } from './Shop.tsx';
 
-export function Composer() {
+export function Composer({ beforeSend }: { beforeSend: () => void }) {
   const box = useRef<HTMLTextAreaElement>(null),
     [info, showInfo] = useState(false);
   const input = message.value,
@@ -35,7 +35,9 @@ export function Composer() {
     if (quote.value) box.current?.focus();
   }, [quote.value]);
   const submit = () => {
-    if (!busy && input.trim()) void send();
+    if (busy || !input.trim()) return;
+    beforeSend();
+    void send();
   };
   return (
     <form

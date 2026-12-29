@@ -60,7 +60,10 @@ export function Welcome() {
     <section class="welcome">
       <header>
         <Brand />
-        <IdeaButton />
+        <nav aria-label="Демонстрация для X5">
+          <IdeaButton page="network" label="10 магазинов" />
+          <IdeaButton />
+        </nav>
       </header>
       <div class="lobby">
         <div class="facade" aria-hidden="true">
@@ -97,7 +100,7 @@ export function Welcome() {
             </button>
           </div>
           <div class="signature">
-            <b>Алихан Урумов</b> · основатель Amavie
+            <IdeaButton page="author" label="Алихан Урумов" /> · основатель Amavie
             <small>Демо на вымышленных данных</small>
           </div>
         </div>

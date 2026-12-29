@@ -20,9 +20,9 @@ import {
   week,
 } from './engine/index.ts';
 import type { Choice } from './engine/index.ts';
-import { choice, draft, focus, life, messages, moment, note, product, shelfOpen, skipped, stage } from './store.ts';
+import { choice, draft, focus, life, messages, moment, note, product, repeatTrial, shelfOpen, skipped, stage } from './store.ts';
 import type { Message, Note } from './store.ts';
-import { rub } from './format.ts';
+import { plural, rub } from './format.ts';
 import { calm } from './calm.ts';
 import { Order } from './ui/Order.tsx';
 import { Strip } from './ui/Shelf.tsx';
@@ -45,7 +45,7 @@ const NOTES = {
   },
   fresh: {
     title: 'Новинка без страха',
-    text: 'Товар поставщику не вернёшь, поэтому пробовать новое страшно. А здесь риск – одна упаковка, тысяча рублей. Что предложить, Рэй видит по магазинам рядом: чем их больше, тем точнее совет.',
+    text: 'Смотрим, что покупают в магазинах рядом. Начинаем с одной коробки. Если никто не возьмёт сырники до конца срока, магазин потеряет стоимость коробки.',
   },
   heat: {
     title: 'Крупное решение – за владельцем',
@@ -60,8 +60,8 @@ const NOTES = {
     text: 'Вопросов нет, и Рэй не отвлекает. Владелец сам стоит за прилавком, его время дороже.',
   },
   again: {
-    title: 'Решает не мнение, а продажи',
-    text: 'Четыре дня показали, берут новинку или нет. Нужное остаётся на полке, ненужное уходит. Так ассортимент каждую неделю становится чуть лучше.',
+    title: 'Что показала пробная партия',
+    text: 'Четырёх дней мало для точного прогноза. Посмотрите, сколько упаковок осталось на полке. После итогов недели можно изменить прогноз спроса в разделе «Магазины».',
   },
   later: {
     title: 'Отказ – тоже ответ',
@@ -141,6 +141,7 @@ async function order(d: number, title: string, text: string, more?: Extra): Prom
 
 function reset(): void {
   choice.value = ALL_NO;
+  repeatTrial.value = undefined;
   messages.value = [];
   note.value = null;
   focus.value = null;
@@ -206,18 +207,18 @@ export async function play(): Promise<void> {
   if (every) await order(TUE, 'Заказ на среду', 'Заказ на среду готов.');
   await evening(TUE, !every);
 
-  // ── Среда: новинка одной упаковкой ──
+  // ── Среда: одна коробка на пробу ──
   morning(WED, '9:00');
   focus.value = NOVELTY;
   const g = GOODS[NOVELTY];
   const fresh = await agree(
-    'В магазинах рядом берут сырники. У нас их ещё не было.\n\nВозьмём одну упаковку? Платить через 40 дней. К воскресенью узнаем, сколько купили.',
+    `В магазинах рядом берут сырники. У нас их ещё не было.\n\nВозьмём на пробу коробку из ${g.pack} упаковок? Платить через 40 дней. В воскресенье скажу, сколько купили.`,
     'Попробуем',
     'Не надо',
     { extra: <Offer />, note: NOTES.fresh }
   );
   decide({ fresh });
-  await say(fresh ? 'Беру одну. В воскресенье расскажу, как пошли.' : 'Понял, не берём.');
+  await say(fresh ? 'Добавил коробку в заказ на четверг.' : 'Понял, не берём.');
   if (every) await order(WED, 'Заказ на четверг', 'Заказ на четверг готов.');
   await evening(WED, !every);
 
@@ -262,14 +263,18 @@ export async function play(): Promise<void> {
   if (choice.value.fresh) {
     focus.value = NOVELTY;
     const got = life.value.days.reduce((s, x) => s + (x.sold[NOVELTY] ?? 0), 0);
-    const month = Math.round(((got / 4) * 30 * (g.price - g.cost)) / 100) * 100;
+    const margin = got * (g.price - g.cost);
+    const left = g.pack - got;
+    const shelf = left === 0 ? 'Полка пустая.' : left === 1 ? 'На полке осталась одна упаковка.' :
+      `На полке осталось ${left} ${plural(left, 'упаковка', 'упаковки', 'упаковок')}.`;
     const keep = await agree(
-      `За четыре дня купили ${got} из ${g.pack} упаковок сырников. Если так пойдёт и дальше, заработаем около ${rub(month)} за месяц. Повторить заказ?`,
+      `За четыре дня купили ${got} из ${g.pack} упаковок сырников. Маржа с продаж ${rub(margin)}. ${shelf} Повторить заказ?`,
       'Повторить',
-      'Убрать',
+      'Пропустить',
       { extra: <Leftover got={got} />, note: NOTES.again }
     );
-    await say(keep ? 'Включу их в следующий заказ.' : 'Хорошо, пока оставим эту полку свободной.');
+    repeatTrial.value = keep;
+    await say(keep ? 'Включу их в следующий заказ.' : 'Понял, новую коробку пока не берём.');
   } else {
     const later = await agree(
       'Сырники оставим в стороне. Хотите отложить остальные новинки на неделю?',

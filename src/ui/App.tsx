@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { Message } from '../store.ts';
 import {
   earned,
@@ -133,6 +133,7 @@ const Contacts = () => (
     </p>
     <div class="links">
       <IdeaButton label="План запуска с X5" />
+      <IdeaButton page="network" label="К другим магазинам" />
       <a href={TELEGRAM}>{tidy('Написать Алихану в Telegram')}</a>
       <button type="button" onClick={() => navigate('buyer')}>
         Зайти покупателем
@@ -175,16 +176,20 @@ function Phone() {
     { d } = moment.value,
     at = stage.value,
     n = gaps.value;
-  useEffect(() => {
+  // Событие scroll может прийти уже после скрытия итогов. Запоминаем позицию в момент перехода.
+  const rememberResults = () => {
+    if (!talk && at === 'end' && chat.current) saved.current = chat.current.scrollTop;
+  };
+  useLayoutEffect(() => {
     const box = chat.current;
     if (!box || talk || at === 'start') return;
+    if (saved.current !== null && at === 'end') {
+      box.scrollTop = saved.current;
+      saved.current = null;
+      return;
+    }
     const go = (): void => {
       // Сообщение выше экрана показываем с начала, остальное – с кнопками внизу.
-      if (saved.current !== null && at === 'end') {
-        box.scrollTop = saved.current;
-        saved.current = null;
-        return;
-      }
       const last = box.lastElementChild as HTMLElement;
       if (!last) return;
       const top =
@@ -263,9 +268,6 @@ function Phone() {
           class="chat"
           hidden={talk}
           ref={chat}
-          onScroll={e => {
-            if (!talk && at === 'end') saved.current = e.currentTarget.scrollTop;
-          }}
           role="log"
           aria-live="polite"
         >
@@ -283,11 +285,18 @@ function Phone() {
         </div>
       )}
       {!talk && owner.value.length > 0 && (
-        <button type="button" class="previous" onClick={() => (consulting.value = true)}>
+        <button
+          type="button"
+          class="previous"
+          onClick={() => {
+            rememberResults();
+            consulting.value = true;
+          }}
+        >
           <Mark name="chat" size={16} />К вопросам Рэю
         </button>
       )}
-      <Composer />
+      <Composer beforeSend={rememberResults} />
       {panel.value && (
         <div
           class="veil"

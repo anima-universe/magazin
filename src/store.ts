@@ -15,6 +15,8 @@ export type Message =
 export interface Note { title: string; text: string; kicker?: string }
 
 export const choice = signal<Choice>(ALL_NO);
+/** Решение воскресенья по следующей поставке, за пределами завершившейся недели. */
+export const repeatTrial = signal<boolean | undefined>(undefined);
 export const life = computed(() => week(choice.value));
 
 /** Какой момент недели показываем: день и утро это или вечер. */
