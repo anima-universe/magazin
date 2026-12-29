@@ -1,3 +1,4 @@
+import { IdeaButton } from './Business.tsx';
 import { stage } from '../store.ts';
 import { play, skip } from '../story.tsx';
 import { navigate } from '../ray/dialogue.ts';
@@ -53,51 +54,51 @@ export function Welcome() {
   const ready = stage.value !== 'start';
   const enter = () => {
     navigate('owner');
-    if (!ready) {
-      void play();
-    }
+    if (!ready) void play();
   };
   return (
     <section class="welcome">
       <header>
         <Brand />
-        <button
-          type="button"
-          class="skip"
-          onClick={() => {
-            navigate('owner');
-            if (!ready) {
-              skip();
-            }
-          }}
-        >
-          {ready ? 'К моей неделе' : 'Итоги недели'}
-          <Mark name="chart" size={18} />
-        </button>
+        <IdeaButton />
       </header>
       <div class="lobby">
-        <Portrait />
+        <div class="facade" aria-hidden="true">
+          <img class="market" src="./facade.svg" alt="" width="720" height="442" />
+          <img class="host" src="./ray.svg" alt="" width="480" height="380" />
+        </div>
         <div class="invitation">
-          <div>
-            <span class="kicker">Ваш ИИ-управляющий</span>
-            <h1>
-              {ready ? 'С возвращением.' : 'Доброе утро.'} <br />
-              {ready ? 'Я на месте.' : 'Я Рэй.'}
-            </h1>
-            <p>
-              {ready
-                ? 'Я сохранил ход недели. Продолжим с того же места или посмотрим на магазин глазами покупателя?'
-                : 'За две минуты проживём неделю в вашем магазине. Я посчитаю заказ и покажу, где теряются деньги. Решать вам.'}
-            </p>
-            <button class="primary" type="button" onClick={enter}>
-              {ready ? (stage.value === 'end' ? 'Вернуться к итогам' : 'Продолжить неделю') : 'Открыть магазин'}{' '}
-              <Mark name="arrow" />
-            </button>
+          <span class="kicker">Семь решений · Две минуты</span>
+          <h1>{ready ? 'С возвращением в «Садовую»' : 'Сколько заказать на завтра?'}</h1>
+          <p>
+            {ready
+              ? 'Рэй сохранил ход недели. Можно вернуться к своим решениям или посмотреть на магазин глазами покупателя.'
+              : 'Вы — владелец магазина. ИИ‑управляющий Рэй предложит, что взять и когда снизить цену. В воскресенье посчитаем, окупились ли его советы.'}
+          </p>
+          <button class="primary" type="button" onClick={enter}>
+            {ready ? (stage.value === 'end' ? 'Вернуться к итогам' : 'Продолжить неделю') : 'Открыть магазин'}
+            <Mark name="arrow" />
+          </button>
+          <div class="visit-actions">
+            {!ready && (
+              <button
+                type="button"
+                class="skip"
+                onClick={() => {
+                  navigate('owner');
+                  skip();
+                }}
+              >
+                Сразу к итогам
+              </button>
+            )}
             <button class="secondary" type="button" onClick={() => navigate('buyer')}>
-              <Mark name="bag" size={19} />
-              Зайти покупателем
+              {ready && <Mark name="bag" size={18} />}Зайти покупателем
             </button>
-            <small>Магазин вымышленный. Расчёт настоящий.</small>
+          </div>
+          <div class="signature">
+            <b>Алихан Урумов</b> · основатель Amavie
+            <small>Демо на вымышленных данных</small>
           </div>
         </div>
       </div>

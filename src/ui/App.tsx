@@ -26,8 +26,8 @@ import { Composer, Conversation, Header } from './Chat.tsx';
 import { GoodsList } from './Shop.tsx';
 import { cancel, consulting, navigate, owner, panel, quote, resetTalk, screen } from '../ray/dialogue.ts';
 import { DAYS } from '../engine/index.ts';
+import { Business, IdeaButton, TELEGRAM } from './Business.tsx';
 
-const TELEGRAM = 'https://t.me/Uruk_Han';
 /** Куда уходит заказ, который Рэй отправил сам. */
 const AUTO: Record<number, string> = { 1: 'на среду', 2: 'на четверг', 4: 'на понедельник' };
 const WEEK = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -125,14 +125,14 @@ function Bubble({ m }: { m: Message }) {
 
 const Contacts = () => (
   <div class="card wide end">
-    <h2>{tidy('Вы ищете нового Рэя')}</h2>
-    <p>{tidy('А он может работать в каждом магазине.')}</p>
+    <h2>Первые десять магазинов</h2>
     <p>
       {tidy(
-        'Предлагаю проверить идею за три месяца в десяти магазинах. Будем смотреть на продажи, списания и готовность владельцев платить.'
+        'Я Алихан Урумов, основатель Amavie. За три месяца хочу проверить, окупится ли Рэй в каждом магазине и кто из владельцев заплатит за следующий месяц.'
       )}
     </p>
     <div class="links">
+      <IdeaButton label="План запуска с X5" />
       <a href={TELEGRAM}>{tidy('Написать Алихану в Telegram')}</a>
       <button type="button" onClick={() => navigate('buyer')}>
         Зайти покупателем
@@ -405,7 +405,7 @@ export function App() {
   useEffect(() => {
     const down = (e: KeyboardEvent): void => {
       keyboard = true;
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || document.querySelector('.brief-modal[open]')) return;
       if (product.value !== null) {
         product.value = null;
         return;
@@ -474,9 +474,16 @@ export function App() {
       previous?.focus({ preventScroll: true });
     };
   }, [product.value, shelfOpen.value, panel.value]);
-  if (screen.value === 'door') return <Welcome />;
+  if (screen.value === 'door')
+    return (
+      <>
+        <Welcome />
+        <Business />
+      </>
+    );
   return (
     <>
+      <Business />
       <Sprite />
       <main>
         <Story />

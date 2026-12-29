@@ -1,3 +1,4 @@
+import { subscriptions } from '../business.ts';
 import { COST, earnings, FEE, PRICE } from '../ray/shop.ts';
 import { shops as shopCount } from '../ray/dialogue.ts';
 import type { Answer } from '../engine/index.ts';
@@ -95,7 +96,7 @@ export function Scale() {
   const setShops = (n: number) => {
     shopCount.value = n;
   };
-  const year = shops * PRICE * 12,
+  const { revenue: year, expense, contribution } = subscriptions(shops),
     digit = Math.floor(year / 1e9);
   // Миллиарды – в рамке, остальное рядом. Меньше миллиарда – прочерк, как в письме X5.
   const rest = digit
@@ -109,11 +110,10 @@ export function Scale() {
   const bn = (n: number): string =>
     n < 1e9
       ? `${num(n / 1e6)}${NB}млн${NB}₽`
-      : (n / 1e9).toLocaleString('ru-RU', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) +
-        `${NB}млрд${NB}₽`;
+      : (n / 1e9).toLocaleString('ru-RU', { maximumFractionDigits: 3 }) + `${NB}млрд${NB}₽`;
   return (
     <div class="card wide scale">
-      <h2>{tidy('А какая цифра будет стоять здесь?')}</h2>
+      <h2>{tidy('Выручка от подписок за год')}</h2>
       <p class="digits" aria-label={`${bn(year)} в год`}>
         <b key={digit} class={digit ? '' : 'blank'}>
           {digit || '_'}
@@ -122,7 +122,7 @@ export function Scale() {
         {NB}₽
       </p>
       <label for="shops">
-        <b>{num(shops)}</b> {tidy('магазинов с Рэем')}
+        <b>{num(shops)}</b> {tidy('платящих магазинов')}
       </label>
       <input
         id="shops"
@@ -143,21 +143,23 @@ export function Scale() {
         </button>
       </div>
       <p class="muted">
-        {tidy('Расчёт при 5 000 ₽ в месяц. Число подключений — гипотеза. В пилоте проверим готовность платить.')}
+        {tidy(`Сценарий при ${rub(PRICE)} в месяц за магазин. В пилоте проверим, сколько владельцев заплатят.`)}
       </p>
       <dl class="gains">
         <dt>Выручка в год</dt>
         <dd>{bn(year)}</dd>
-        <dt>{tidy('Расходы, 2 000 ₽ на магазин в месяц')}</dt>
+        <dt>{tidy(`Расходы, ${rub(COST)} на магазин в месяц`)}</dt>
         <dd>
           −{NB}
-          {bn(shops * COST * 12)}
+          {bn(expense)}
         </dd>
         <dt class="sum">Остаётся</dt>
-        <dd class="sum">{bn(shops * (PRICE - COST) * 12)}</dd>
+        <dd class="sum">{bn(contribution)}</dd>
       </dl>
       <p class="muted">
-        {tidy('До затрат на разработку и продажи. Расходы – моя оценка, её проверят первые магазины.')}
+        {tidy(
+          'До затрат на разработку и продажи. Расходы рассчитаны для работы с сотнями магазинов. Оценку проверю в пилоте.'
+        )}
       </p>
     </div>
   );
