@@ -79,14 +79,14 @@ export const covers = (d: number): number[] => d === THU ? [FRI, SAT, SUN] : d =
 const before = (d: number): number[] => d === FRI ? [FRI, SAT, SUN] : [d];
 
 /** Заказ в день d: спрос до следующего привоза и запас, минус остаток, целыми упаковками. */
-function plan(d: number, book: number[], lots: Lot[][], heat: boolean, empty: number[]): Line[] {
+function plan(d: number, book: number[], lots: Lot[][], heat: boolean, verifiedMilk: number | null): Line[] {
   const [arrival] = covers(d);
   return GOODS.map((g, i) => {
     if (i === NOVELTY) return { i, need: 0, spare: 0, left: 0, advice: 0, q: 0 };
     const need = sum(covers(d), t => forecast(i, t, heat));
     const sold = sum(before(d), t => forecast(i, t, heat));
     const old = count(lots[i].filter(l => l.exp < arrival)); // до привоза не доживёт
-    const left = empty.includes(i) ? 0 : Math.max(0, Math.max(0, book[i] - sold) - Math.max(0, old - sold));
+    const left = i === MILK && verifiedMilk !== null ? verifiedMilk : Math.max(0, Math.max(0, book[i] - sold) - Math.max(0, old - sold));
     let target = need + SAFETY * Math.sqrt(need);
     if (g.life < 7) { // короткий срок: не больше, чем успеют купить
       let untilOld = 0;
@@ -128,8 +128,10 @@ export function week(choice: Partial<Choice> = {}, seed = WEEK): Week {
 
     if (d <= FRI) {
       const checked = d === TUE && c.milk;
-      day.lines = plan(d, book, lots, c.heat && d >= THU, checked ? [MILK] : []);
-      if (checked) book[MILK] = 0;
+      // Во вторник полку считаем перед закрытием, с учётом ручной правки заказа понедельника.
+      const verified = checked ? Math.max(0, day.morning[MILK] - demand[d][MILK]) : null;
+      day.lines = plan(d, book, lots, c.heat && d >= THU, verified);
+      if (checked) book[MILK] = day.morning[MILK];
       if (d === WED && c.fresh) day.lines[NOVELTY].advice = day.lines[NOVELTY].q = GOODS[NOVELTY].pack;
       for (const l of day.lines) l.q = c.edits[d]?.[l.i] ?? l.q;
       day.orderSum = sum(day.lines, l => l.q * GOODS[l.i].cost);

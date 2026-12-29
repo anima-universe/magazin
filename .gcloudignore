@@ -1,0 +1,15 @@
+*
+!Dockerfile
+!src/
+!src/engine/
+!src/engine/*.ts
+!src/ray/
+!src/ray/shop.ts
+!src/ray/adviser.ts
+!service/
+!service/*.ts
+src/*.ts
+src/*.tsx
+src/*.css
+src/ui/
+src/ray/dialogue.ts
