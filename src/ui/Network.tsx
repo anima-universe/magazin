@@ -7,7 +7,7 @@ import { FEE } from '../ray/shop.ts';
 import { MAX_DEMAND, SCALES, fillRemaining, overview, planTotals, review, stores } from '../network.ts';
 import type { Scale, Review, Edit, Plan } from '../network.ts';
 import { num, rub, signed, plural, tidy } from '../format.ts';
-import { Range } from './Economics.tsx';
+import { Range } from './Range.tsx';
 
 const short = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const digit = (i: number) => String(i).padStart(2, '0');

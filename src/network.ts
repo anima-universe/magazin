@@ -19,10 +19,16 @@ const STREETS = [
   'Набережная',
 ];
 
+export function storeProfile(id: number) {
+  const street = STREETS[(id - 1) % STREETS.length];
+  const name = id <= STREETS.length ? street : street + ', ' + (Math.floor((id - 1) / STREETS.length) + 1);
+  return { name, seed: id === 1 ? WEEK : id };
+}
+
 /** Одна и та же модель магазина. У каждой точки свой поток покупателей.
  * В обеих неделях каждой пары спрос совпадает. Расходы округляем только при показе. */
 function simulate(id: number, strategy: Choice) {
-  const seed = id === 1 ? WEEK : id;
+  const { seed, name } = storeProfile(id);
   const actual = week(strategy, seed),
     reference = week(ALL_NO, seed);
   const receipts = actual.days.slice(THU).map(day => day.sold[NOVELTY] ?? 0);
@@ -35,8 +41,6 @@ function simulate(id: number, strategy: Choice) {
     cumulative += d.earned - reference.days[i].earned;
     return cumulative - (FEE * (i + 1)) / actual.days.length;
   });
-  const street = STREETS[(id - 1) % STREETS.length];
-  const name = id <= STREETS.length ? street : street + ', ' + (Math.floor((id - 1) / STREETS.length) + 1);
   return {
     id,
     name,

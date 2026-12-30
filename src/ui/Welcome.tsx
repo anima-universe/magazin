@@ -99,6 +99,7 @@ export function Welcome() {
               {ready && <Mark name="bag" size={18} />}Зайти покупателем
             </button>
           </div>
+          <IdeaButton page="shift" label="Как Рэй ведёт пять магазинов" />
           <div class="signature">
             <IdeaButton page="author" label="Алихан Урумов" /> · основатель Amavie
             <small>Демо на вымышленных данных</small>

@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ALL_YES, NOVELTY, week } from '../engine/index.ts';
+import { Shift } from './Shift.tsx';
 import { Network } from './Network.tsx';
 import { Economics } from './Economics.tsx';
 import { PRICE, COST, FEE } from '../ray/shop.ts';
@@ -8,7 +9,13 @@ import { boxOutcome, subscriptions, trial, TARGET } from '../business.ts';
 import { num, rub, signed, tidy } from '../format.ts';
 
 export const TELEGRAM = 'https://t.me/Uruk_Han';
-const areas = { idea: 'Идея', network: 'Магазины', economics: 'Экономика', author: 'Автор' } as const;
+const areas = {
+  idea: 'Идея',
+  network: 'Магазины',
+  shift: 'Смена',
+  economics: 'Экономика',
+  author: 'Автор',
+} as const;
 type Page = keyof typeof areas;
 const current = signal<Page | null>(null);
 function visit(page: Page) {
@@ -18,7 +25,15 @@ function visit(page: Page) {
 export function IdeaButton({ label = 'Идея для X5', page = 'idea' }: { label?: string; page?: Page }) {
   return (
     <button
-      class={page === 'network' ? 'network-open' : page === 'author' ? 'author-open' : 'brief-open'}
+      class={
+        page === 'shift'
+          ? 'shift-open'
+          : page === 'network'
+            ? 'network-open'
+            : page === 'author'
+              ? 'author-open'
+              : 'brief-open'
+      }
       type="button"
       aria-haspopup="dialog"
       onClick={() => visit(page)}
@@ -36,7 +51,22 @@ export function IdeaButton({ label = 'Идея для X5', page = 'idea' }: { la
           <path d="M3 9l2-6h14l2 6c0 4-6 4-6 0 0 4-6 4-6 0 0 4-6 4-6 0Zm2 5v7h14v-7m-9 7v-6h4v6" />
         </svg>
       )}
-      {label} {page === 'idea' && <span aria-hidden="true">↗</span>}
+      {page === 'shift' && (
+        <svg
+          width="20"
+          height="22"
+          viewBox="0 0 20 22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 19V2l3 2 4-2 4 2 3-2v17l-3-2-4 2-4-2zM6 8h8m-8 4h5" />
+        </svg>
+      )}
+      {label}
+      {page === 'shift' && <span aria-hidden="true">→</span>} {page === 'idea' && <span aria-hidden="true">↗</span>}
     </button>
   );
 }
@@ -223,6 +253,9 @@ function Idea() {
         <button type="button" class="desk-link compare-link" onClick={() => visit('network')}>
           Сравнить 10 магазинов →
         </button>
+        <button type="button" class="desk-link shift-demo" onClick={() => visit('shift')}>
+          Сверить 18 поставок с Рэем →
+        </button>
         <div class="money-model">
           <h2>{tidy(`Откуда ${num(high.revenue / 1e9)} млрд ₽ в год`)}</h2>
           <p>
@@ -279,6 +312,8 @@ function Proposal({ page }: { page: Page }) {
           <Idea />
         ) : page === 'network' ? (
           <Network />
+        ) : page === 'shift' ? (
+          <Shift pricePage={() => visit('economics')} />
         ) : page === 'economics' ? (
           <Economics />
         ) : (

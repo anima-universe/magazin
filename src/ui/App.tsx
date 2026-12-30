@@ -134,6 +134,7 @@ const Contacts = () => (
     <div class="links">
       <IdeaButton label="План запуска с X5" />
       <IdeaButton page="network" label="К другим магазинам" />
+      <IdeaButton page="shift" label="Смена управляющего" />
       <a href={TELEGRAM}>{tidy('Написать Алихану в Telegram')}</a>
       <button type="button" onClick={() => navigate('buyer')}>
         Зайти покупателем
@@ -264,13 +265,7 @@ function Phone() {
       </header>
       {talk && <Conversation />}
       {!shop && (
-        <div
-          class="chat"
-          hidden={talk}
-          ref={chat}
-          role="log"
-          aria-live="polite"
-        >
+        <div class="chat" hidden={talk} ref={chat} role="log" aria-live="polite">
           {list.map(m => (
             <Bubble key={m.id} m={m} />
           ))}
